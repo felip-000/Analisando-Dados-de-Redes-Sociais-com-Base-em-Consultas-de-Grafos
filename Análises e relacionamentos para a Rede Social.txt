@@ -1,0 +1,76 @@
+Análises e relacionamentos para a Rede Social fictícia
+Baseei essa rede principalmente no Reddit, com a parte de comunidades e tudo mais, fiz algumas análises e relacionamentos, divididos em 4 tópicos:
+
+1- Interações entre usuários:
+Quem interagiu com quem (comentários, curtidas)
+Usuários que interagiram direta ou indiretamente (comentaram ou curtiram algo do outro):
+---
+MATCH (u1:User)-[:COMENTOU|CURTIU]->()-[:COMENTADO|POSTOU]->(u2:User)
+WHERE u1 <> u2
+RETURN DISTINCT u1.name AS usuario1, u2.name AS usuario2;
+---
+
+Usuários mais ativos (comentários + curtidas):
+---
+MATCH (u:User)-[r:COMENTOU|CURTIU]->()
+RETURN u.name AS usuario, count(r) AS total_interacoes
+ORDER BY total_interacoes DESC;
+---
+
+Quem comentou em posts de quem:
+---
+MATCH (u1:User)-[:COMENTOU]->(:Comment)-[:COMENTADO]->(:Post)<-[:POSTOU]-(u2:User)
+RETURN u1.name AS comentou, u2.name AS autor_post;
+---
+
+2- Popularidade de Conteúdo:
+Posts mais populares (curtidas + comentários):
+---
+MATCH (p:Post)<-[:COMENTADO]-(:Comment)
+RETURN p.title, count(*) AS total_comentarios
+ORDER BY total_comentarios DESC;
+---
+
+Comentários mais curtidos:
+---
+MATCH (c:Comment)<-[:CURTIU]-(u:User)
+RETURN c.content AS comentario, count(u) AS curtidas
+ORDER BY curtidas DESC;
+---
+
+3- Comunidades de Interesse:
+Comunidades mais ativas (posts):
+---
+MATCH (c:Community)<-[:POSTADO]-(p:Post)
+RETURN c.name AS comunidade, count(p) AS total_posts
+ORDER BY total_posts DESC;
+---
+
+Comunidades com mais membros:
+---
+MATCH (u:User)-[:NA_COMUNIDADE]->(c:Community)
+RETURN c.name AS comunidade, count(u) AS membros
+ORDER BY membros DESC;
+---
+
+4- Análises inteligentes e gerais:
+Usuários que participam das mesmas comunidades:
+---
+MATCH (u1:User)-[:NA_COMUNIDADE]->(c)<-[:NA_COMUNIDADE]-(u2:User)
+WHERE u1.email < u2.email
+RETURN u1.name AS usuario1, u2.name AS usuario2, c.name AS comunidade;
+---
+
+Comunidades com usuários em comum:
+---
+MATCH (u:User)-[:NA_COMUNIDADE]->(c1),
+      (u)-[:NA_COMUNIDADE]->(c2)
+WHERE c1 <> c2
+RETURN DISTINCT c1.name, c2.name;
+---
+
+Posts que geraram discussão (comentários em cadeia):
+---
+MATCH (p:Post)<-[:COMENTADO]-(:Comment)<-[:COMENTADO]-(:Comment)
+RETURN DISTINCT p.title;
+---
